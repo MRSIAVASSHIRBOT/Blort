@@ -1,0 +1,11 @@
+{
+  "name": "bluewear-storefront",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "check": "node --check app.js && node --check functions/api/_lib.js && node --check functions/api/products.js && node --check functions/api/orders.js && node --check functions/api/admin/login.js && node --check functions/api/admin/products.js && node --check functions/api/admin/orders.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}

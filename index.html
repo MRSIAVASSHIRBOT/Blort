@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f4ef">
+  <meta name="description" content="BlueWear؛ پوشاک مردانه برای استفاده روزمره.">
+  <meta property="og:title" content="BlueWear | بلوبور">
+  <meta property="og:description" content="فروشگاه پوشاک مردانه BlueWear">
+  <title>BlueWear | بلوبور</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="/" aria-label="BlueWear خانه"><span class="wordmark-mark">B</span><span>BLUEWEAR</span></a>
+    <nav class="header-actions" aria-label="عملیات فروشگاه">
+      <button class="text-button" id="admin-open" type="button">مدیریت</button>
+      <button class="cart-button" id="cart-open" type="button" aria-label="سبد خرید">
+        <span>سبد خرید</span><span class="cart-count" id="cart-count">۰</span>
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="intro wrap">
+      <p class="eyebrow">BLUEWEAR / بلوبور</p>
+      <h1>پوشاک مردانه،<br><span>برای هر روز.</span></h1>
+      <p class="intro-copy">در بلوبور، لباس‌های روزمره مردانه را ساده و مستقیم انتخاب می‌کنید. محصول، رنگ و سایز دلخواهتان را ببینید و سفارش را برای تأیید فروشگاه ثبت کنید.</p>
+    </section>
+
+    <section class="catalog wrap" id="store">
+      <div class="section-heading">
+        <div><p class="eyebrow">THE COLLECTION</p><h2>محصولات</h2></div>
+        <p id="catalog-note" class="muted">انتخابی ساده، خریدی روشن.</p>
+      </div>
+      <div class="product-grid" id="product-grid" aria-live="polite">
+        <div class="loading-state">در حال دریافت محصولات…</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div><a class="wordmark footer-wordmark" href="/">BLUEWEAR</a><p>پوشاک مردانه بلوبور</p></div>
+      <div class="footer-links">
+        <a href="https://instagram.com/bluewear.men" target="_blank" rel="noopener noreferrer">اینستاگرام</a>
+        <a href="https://t.me/bluewear_men" target="_blank" rel="noopener noreferrer">کانال تلگرام</a>
+        <a href="https://t.me/bluewear_support" target="_blank" rel="noopener noreferrer">پشتیبانی و سفارش</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="cart-panel" id="cart-panel" aria-label="سبد خرید" aria-hidden="true">
+    <div class="panel-head"><div><p class="eyebrow">YOUR SELECTION</p><h2>سبد خرید</h2></div><button class="icon-close" data-close="cart" aria-label="بستن">×</button></div>
+    <div id="cart-lines" class="cart-lines"></div>
+    <div class="cart-bottom"><div class="total-row"><span>جمع سفارش</span><strong id="cart-total">۰ تومان</strong></div><button class="primary-button full" id="checkout-open" type="button" disabled>ادامه و ثبت سفارش</button><button class="quiet-button full" id="continue-shopping" type="button">ادامه خرید</button></div>
+  </aside>
+
+  <dialog class="modal" id="product-modal">
+    <form method="dialog"><button class="icon-close modal-close" aria-label="بستن">×</button></form>
+    <div id="product-detail"></div>
+  </dialog>
+
+  <dialog class="modal checkout-modal" id="checkout-modal">
+    <form method="dialog"><button class="icon-close modal-close" aria-label="بستن">×</button></form>
+    <div class="modal-content">
+      <p class="eyebrow">CHECKOUT</p><h2>اطلاعات ارسال</h2>
+      <p class="muted">پس از ثبت، فروشگاه برای هماهنگی سفارش با شما تماس می‌گیرد. پرداخت آنلاین در این مرحله انجام نمی‌شود.</p>
+      <div class="checkout-summary" id="checkout-summary"></div>
+      <form id="checkout-form" novalidate>
+        <div class="field-pair">
+          <label>نام<input name="firstName" autocomplete="given-name" required maxlength="60"></label>
+          <label>نام خانوادگی<input name="lastName" autocomplete="family-name" required maxlength="80"></label>
+        </div>
+        <label>شماره موبایل<input name="mobile" inputmode="numeric" autocomplete="tel" placeholder="09123456789" required maxlength="11"></label>
+        <label>آدرس کامل<input name="address" autocomplete="street-address" required maxlength="700" placeholder="استان، شهر، خیابان، پلاک، واحد"></label>
+        <label>کد پستی<input name="postalCode" inputmode="numeric" autocomplete="postal-code" required maxlength="10"></label>
+        <label>توضیحات تکمیلی <span class="muted">(اختیاری)</span><textarea name="note" rows="2" maxlength="500"></textarea></label>
+        <label class="consent"><input type="checkbox" name="consent" required><span>می‌پذیرم اطلاعات تماس و نشانی من برای پردازش این سفارش در اختیار فروشگاه قرار گیرد.</span></label>
+        <p class="form-error" id="checkout-error" role="alert"></p>
+        <button class="primary-button full" id="submit-order" type="submit">ثبت درخواست سفارش</button>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog class="modal admin-modal" id="admin-modal">
+    <form method="dialog"><button class="icon-close modal-close" aria-label="بستن">×</button></form>
+    <div class="modal-content">
+      <p class="eyebrow">STORE ADMIN</p><h2>مدیریت فروشگاه</h2>
+      <div id="admin-content">
+        <form id="admin-login-form">
+          <label>نام کاربری<input name="username" autocomplete="username" value="admin" required></label>
+          <label>رمز عبور<input name="password" type="password" autocomplete="current-password" required></label>
+          <p class="form-error" id="admin-login-error" role="alert"></p>
+          <button class="primary-button full" type="submit">ورود امن</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
