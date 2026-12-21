@@ -121,7 +121,7 @@ async function submitOrder(event) {
   $("#checkout-error").textContent = "";
   try {
     const result = await api("/api/orders", { method:"POST", body:JSON.stringify({
-      customer: { firstName:values.firstName,lastName:values.lastName,mobile:values.mobile,address:values.address,postalCode:values.postalCode,note:values.note || "" },
+      customer: { firstName:values.firstName,lastName:values.lastName,mobile:values.mobile,address:values.address,postalCode:values.postalCode,note:values.note || "",consent:values.consent === "on" },
       items:state.cart.map(line => ({ variantId:line.variantId,quantity:line.quantity }))
     })});
     state.cart = []; saveCart(); form.reset(); $("#checkout-modal").close(); closeCart();
