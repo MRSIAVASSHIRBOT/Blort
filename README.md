@@ -31,6 +31,7 @@ npm run check
 یک پایگاه‌داده مستقل D1 بسازید و migration زیر را اجرا کنید:
 ```bash
 npx wrangler d1 execute bluewear-store-db --remote --file=migrations/0001_init.sql
+npx wrangler d1 execute bluewear-store-db --remote --file=migrations/0002_record_order_consent.sql
 ```
 
 Secrets/Variables زیر را در تنظیمات Pages برای محیط Production و Preview تعریف کنید:
@@ -50,6 +51,7 @@ Secrets/Variables زیر را در تنظیمات Pages برای محیط Produc
 - قیمت و موجودی ارسالی مرورگر معتبر شمرده نمی‌شود؛ API آن‌ها را از D1 می‌خواند.
 - هیچ پرداخت آنلاین یا دریافت اطلاعات کارت بانکی وجود ندارد.
 - مشتری فقط اطلاعات لازم برای ارسال سفارش را وارد می‌کند.
+- سفارش فقط با رضایت صریح مشتری ثبت می‌شود و زمان رضایت نیز در D1 نگهداری می‌شود.
 - سفارش با وضعیت `pending` ذخیره می‌شود؛ اعلان تلگرام جداگانه است و نتیجه آن در پاسخ API برگردانده می‌شود.
 
 ## پیش از استفاده واقعی
