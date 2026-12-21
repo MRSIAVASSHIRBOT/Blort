@@ -6,15 +6,11 @@ export async function onRequestPost(context) {
   try { body = await readJson(context.request, 32768); }
   catch { return json({ error: "درخواست معتبر نیست یا بیش از اندازه بزرگ است." }, 400); }
   const customer = validateCustomer(body.customer);
-  if (!customer.ok) return json({ error: "اطلاعات گیرنده را بررسی کنید.", errors: customer.errors }, 400);
+  if (!customer.ok) return json({ error: "اطلاعات گیرنده و رضایت را بررسی کنید.", errors: customer.errors }, 400);
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 20) {
     return json({ error: "سبد خرید خالی یا نامعتبر است." }, 400);
   }
-
-  const requested = body.items.map(item => ({
-    variantId: Number(item.variantId),
-    quantity: Number(item.quantity)
-  }));
+  const requested = body.items.map(item => ({ variantId: Number(item.variantId), quantity: Number(item.quantity) }));
   if (requested.some(item => !Number.isSafeInteger(item.variantId) || item.variantId < 1 ||
       !Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > 5)) {
     return json({ error: "تعداد یا گزینه انتخاب‌شده معتبر نیست." }, 400);
@@ -39,12 +35,11 @@ export async function onRequestPost(context) {
   const orderId = crypto.randomUUID();
   const db = env.DB;
   const statements = [
-    db.prepare("INSERT INTO orders (id, customer_name, mobile, address, postal_code, note, total, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')")
+    db.prepare("INSERT INTO orders (id, customer_name, mobile, address, postal_code, note, total, status, consent_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', CURRENT_TIMESTAMP)")
       .bind(orderId, customer.value.firstName + " " + customer.value.lastName, customer.value.mobile, customer.value.address, customer.value.postalCode, customer.value.note, total),
     ...lines.map(line => db.prepare("INSERT INTO order_items (order_id, product_id, product_name, price, quantity, color, size) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .bind(orderId, line.productId, line.name, line.price, line.quantity, line.color, line.size)),
-    ...lines.map(line => db.prepare("UPDATE product_variants SET stock=stock-? WHERE id=?")
-      .bind(line.quantity, line.id))
+    ...lines.map(line => db.prepare("UPDATE product_variants SET stock=stock-? WHERE id=?").bind(line.quantity, line.id))
   ];
   try {
     await db.batch(statements);
@@ -80,16 +75,12 @@ export async function onRequestPost(context) {
   }
 
   return json({
-    ok: true,
-    orderId,
-    total,
-    telegram,
+    ok: true, orderId, total, telegram,
     message: telegram === "sent"
       ? "سفارش ثبت شد و برای فروشگاه ارسال شد."
       : "سفارش در سامانه ثبت شد؛ اعلان تلگرام هنوز به‌درستی پیکربندی نشده است."
   }, 201);
 }
-
 function formatMoney(value) {
   return new Intl.NumberFormat("fa-IR").format(value);
 }
