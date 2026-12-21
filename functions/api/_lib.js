@@ -3,15 +3,12 @@ const encoder = new TextEncoder();
 export function cleanText(value, max = 500) {
   return String(value ?? "").replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max);
 }
-
 export function isValidIranianMobile(value) {
   return /^09\d{9}$/.test(String(value ?? "").replace(/[\s-]/g, ""));
 }
-
 export function isValidIranianPostalCode(value) {
   return /^\d{10}$/.test(String(value ?? "").replace(/\s/g, ""));
 }
-
 export function validateCustomer(input = {}) {
   const value = {
     firstName: cleanText(input.firstName, 60),
@@ -19,7 +16,8 @@ export function validateCustomer(input = {}) {
     mobile: cleanText(input.mobile, 20).replace(/[\s-]/g, ""),
     address: cleanText(input.address, 700),
     postalCode: cleanText(input.postalCode, 20).replace(/\s/g, ""),
-    note: cleanText(input.note, 500)
+    note: cleanText(input.note, 500),
+    consent: input.consent === true
   };
   const errors = {};
   if (value.firstName.length < 2) errors.firstName = "نام را وارد کنید.";
@@ -27,9 +25,9 @@ export function validateCustomer(input = {}) {
   if (!isValidIranianMobile(value.mobile)) errors.mobile = "شماره موبایل باید با 09 شروع شود و ۱۱ رقم باشد.";
   if (value.address.length < 12) errors.address = "آدرس کامل‌تری وارد کنید.";
   if (!isValidIranianPostalCode(value.postalCode)) errors.postalCode = "کد پستی باید ۱۰ رقم باشد.";
+  if (!value.consent) errors.consent = "رضایت برای پردازش اطلاعات سفارش الزامی است.";
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value };
 }
-
 export function normalizeProductInput(input = {}) {
   const name = cleanText(input.name, 100);
   const description = cleanText(input.description, 1000);
@@ -46,21 +44,19 @@ export function normalizeProductInput(input = {}) {
   if (!Number.isSafeInteger(price) || price < 0 || price > 1000000000) errors.price = "قیمت معتبر نیست.";
   let parsedUrl;
   try { parsedUrl = new URL(imageUrl); } catch {}
-  if (!parsedUrl || !["https:", "http:"].includes(parsedUrl.protocol)) errors.imageUrl = "آدرس تصویر باید یک URL معتبر باشد.";
+  if (!parsedUrl || parsedUrl.protocol !== "https:") errors.imageUrl = "نشانی تصویر باید HTTPS باشد.";
   if (!variants.length || variants.some(v => !v.color || !v.size || !Number.isSafeInteger(v.stock) || v.stock < 0 || v.stock > 100000)) {
     errors.variants = "حداقل یک ترکیب رنگ و سایز با موجودی معتبر لازم است.";
   }
   if (Object.keys(errors).length) return { ok: false, errors };
   return { ok: true, value: { name, description, price, imageUrl, active, variants } };
 }
-
 export function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers }
   });
 }
-
 export async function readJson(request, maxBytes = 65536) {
   const length = Number(request.headers.get("content-length") || 0);
   if (length > maxBytes) throw new Error("درخواست بیش از اندازه بزرگ است.");
@@ -68,7 +64,6 @@ export async function readJson(request, maxBytes = 65536) {
   if (new TextEncoder().encode(text).length > maxBytes) throw new Error("درخواست بیش از اندازه بزرگ است.");
   return JSON.parse(text || "{}");
 }
-
 function toBase64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
