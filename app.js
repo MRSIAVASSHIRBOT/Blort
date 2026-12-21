@@ -2,7 +2,7 @@ const $ = selector => document.querySelector(selector);
 const money = value => new Intl.NumberFormat("fa-IR").format(Number(value) || 0) + " تومان";
 const digits = value => String(value ?? "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[char]));
-const state = { products: [], cart: loadCart(), selected: null, adminProducts: [], orders: [] };
+const state = { products: [], cart: loadCart(), selected: null, adminProducts: [], orders: [], editingProductId: null };
 
 function loadCart() {
   try { const data = JSON.parse(localStorage.getItem("bluewear_cart") || "[]"); return Array.isArray(data) ? data : []; }
@@ -47,7 +47,6 @@ function renderProducts() {
       <div class="product-info"><div><h3>${escapeHtml(product.name)}</h3><p>${escapeHtml(product.description || "پوشاک مردانه بلوبور")}</p></div><span class="price">${formatProductPrice(product.price)}</span></div>
       <button class="card-open" data-product="${product.id}">مشاهده محصول</button>
     </article>`).join("");
-  grid.querySelectorAll("[data-product]").forEach(button => button.addEventListener("click", () => openProduct(Number(button.dataset.product))));
 }
 function openProduct(id) {
   const product = state.products.find(item => item.id === id);
@@ -163,23 +162,25 @@ function renderAdminProducts() {
   const host = $("#admin-tab-content");
   host.innerHTML = `
     <form id="product-form">
-      <h3>افزودن محصول</h3>
-      <label>نام محصول<input name="name" required></label>
-      <label>توضیحات<textarea name="description" rows="2"></textarea></label>
-      <label>قیمت به تومان<input name="price" inputmode="numeric" required></label>
-      <label>نشانی تصویر (URL)<input name="imageUrl" type="url" required></label>
-      <label>تنوع‌ها؛ هر خط به‌شکل رنگ|سایز|موجودی<textarea name="variants" rows="3" placeholder="مشکی|L|4"></textarea></label>
-      <button class="primary-button full">ذخیره محصول</button>
+      <h3>${state.editingProductId ? "ویرایش محصول" : "افزودن محصول"}</h3>
+      <label>نام محصول<input name="name" required value="${escapeHtml(state.adminProducts.find(p => p.id === state.editingProductId)?.name || "")}"></label>
+      <label>توضیحات<textarea name="description" rows="2">${escapeHtml(state.adminProducts.find(p => p.id === state.editingProductId)?.description || "")}</textarea></label>
+      <label>قیمت به تومان<input name="price" inputmode="numeric" required value="${state.adminProducts.find(p => p.id === state.editingProductId)?.price || ""}"></label>
+      <label>نشانی تصویر (URL)<input name="imageUrl" type="url" required value="${escapeHtml(state.adminProducts.find(p => p.id === state.editingProductId)?.imageUrl || "")}"></label>
+      <label>تنوع‌ها؛ هر خط به‌شکل رنگ|سایز|موجودی<textarea name="variants" rows="3" placeholder="مشکی|L|4">${(state.adminProducts.find(p => p.id === state.editingProductId)?.variants || []).map(v => `${v.color}|${v.size}|${v.stock}`).join("\n")}</textarea></label>
+      <button class="primary-button full">${state.editingProductId ? "ذخیره تغییرات" : "ذخیره محصول"}</button><button type="button" class="quiet-button full" id="cancel-edit">پاک‌کردن فرم</button>
     </form>
-    <div class="admin-list">${state.adminProducts.map(p => `<div class="admin-row"><span>${escapeHtml(p.name)} · ${money(p.price)} · ${p.active?"فعال":"غیرفعال"}</span><button data-deactivate="${p.id}">غیرفعال‌سازی</button></div>`).join("") || '<p class="muted">هنوز محصولی ثبت نشده است.</p>'}</div>`;
+    <div class="admin-list">${state.adminProducts.map(p => `<div class="admin-row"><span>${escapeHtml(p.name)} · ${money(p.price)} · ${p.active?"فعال":"غیرفعال"}</span><span><button data-edit="${p.id}">ویرایش</button> <button data-deactivate="${p.id}">غیرفعال‌سازی</button></span></div>`).join("") || '<p class="muted">هنوز محصولی ثبت نشده است.</p>'}</div>`;
   $("#product-form").addEventListener("submit", async event => {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
     data.price = Number(digits(data.price));
     data.variants = data.variants.split("\n").map(row => { const [color,size,stock] = row.split("|"); return { color,size,stock:Number(digits(stock)) }; });
-    try { await api("/api/admin/products",{method:"POST",body:JSON.stringify(data)}); toast("محصول ذخیره شد."); await renderAdmin("products"); await loadProducts(); }
+    try { if (state.editingProductId) data.id = state.editingProductId; await api("/api/admin/products",{method:state.editingProductId?"PATCH":"POST",body:JSON.stringify(data)}); state.editingProductId = null; toast("محصول ذخیره شد."); await renderAdmin("products"); await loadProducts(); }
     catch (e) { toast(e.message); }
   });
+  $("#cancel-edit").addEventListener("click", () => { state.editingProductId = null; renderAdminProducts(); });
+  host.querySelectorAll("[data-edit]").forEach(button => button.addEventListener("click", () => { state.editingProductId = Number(button.dataset.edit); renderAdminProducts(); }));
   host.querySelectorAll("[data-deactivate]").forEach(button => button.addEventListener("click", async () => {
     try { await api("/api/admin/products?id="+button.dataset.deactivate,{method:"DELETE"}); await renderAdmin("products"); await loadProducts(); }
     catch(e){toast(e.message);}
