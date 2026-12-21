@@ -27,17 +27,30 @@ test("rejects invalid postal codes", () => {
   }
 });
 
-test("requires only essential delivery details", () => {
-  const result = validateCustomer({
+test("requires explicit consent and only essential delivery details", () => {
+  const valid = validateCustomer({
     firstName: "سیاوش",
     lastName: "آزمایشی",
     mobile: "09123456789",
     address: "تهران، خیابان نمونه، پلاک ۱",
     postalCode: "1234567890",
-    note: ""
+    note: "",
+    consent: true
   });
-  assert.equal(result.ok, true);
-  assert.equal(result.value.nationalId, undefined);
+  assert.equal(valid.ok, true);
+  assert.equal(valid.value.nationalId, undefined);
+
+  const missingConsent = validateCustomer({
+    firstName: "سیاوش",
+    lastName: "آزمایشی",
+    mobile: "09123456789",
+    address: "تهران، خیابان نمونه، پلاک ۱",
+    postalCode: "1234567890",
+    note: "",
+    consent: false
+  });
+  assert.equal(missingConsent.ok, false);
+  assert.ok(missingConsent.errors.consent);
 });
 
 test("rejects missing delivery address and invalid mobile", () => {
@@ -46,7 +59,8 @@ test("rejects missing delivery address and invalid mobile", () => {
     lastName: "آزمایشی",
     mobile: "123",
     address: "",
-    postalCode: "1234567890"
+    postalCode: "1234567890",
+    consent: true
   });
   assert.equal(result.ok, false);
   assert.ok(result.errors.mobile);
