@@ -1,4 +1,4 @@
-import { json, readJson, validateCustomer, cleanText } from "./_lib.js";
+import { json, readJson, validateCustomer } from "./_lib.js";
 
 export async function onRequestPost(context) {
   const { env } = context;
@@ -43,8 +43,8 @@ export async function onRequestPost(context) {
       .bind(orderId, customer.value.firstName + " " + customer.value.lastName, customer.value.mobile, customer.value.address, customer.value.postalCode, customer.value.note, total),
     ...lines.map(line => db.prepare("INSERT INTO order_items (order_id, product_id, product_name, price, quantity, color, size) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .bind(orderId, line.productId, line.name, line.price, line.quantity, line.color, line.size)),
-    ...lines.map(line => db.prepare("UPDATE product_variants SET stock=stock-? WHERE id=? AND stock>=?")
-      .bind(line.quantity, line.id, line.quantity))
+    ...lines.map(line => db.prepare("UPDATE product_variants SET stock=stock-? WHERE id=?")
+      .bind(line.quantity, line.id))
   ];
   try {
     await db.batch(statements);
